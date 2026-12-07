@@ -1,0 +1,328 @@
+<!-- test --><!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17191e"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>บันทึกเลขไมล์</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical, one-handed at the pump, calm
+   IDEA: a car's instrument cluster — odometer drum + fuel receipt
+   PICTURE: the log form itself, headed by a big odometer readout
+   COLOUR and TYPE: white/graphite, pump red accent, petrol blue support; Chakra Petch numbers, Sarabun text
+   LAYOUT: form column + stats and history column; stacks under 900px */
+:root{color-scheme:light dark;--bg:light-dark(#f3f3f0,#111317);--card:light-dark(#fff,#1b1e24);--ink:light-dark(#15171c,#eceef2);--mute:light-dark(#5f646d,#9ba1ab);--line:light-dark(#e0e0da,#2c3038);--red:light-dark(#d22a1e,#ff5d4d);--blue:light-dark(#0f4c81,#86bdf0);--soft:light-dark(#eef3f8,#18232e);--dial:#17191e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sarabun,"Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Chakra Petch",Sarabun,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,14px) 48px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="wrap">
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px 20px;margin-bottom:18px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0;text-wrap:balance}
+.veh{display:flex;align-items:center;gap:8px;color:var(--mute)}
+.veh input{width:min(240px,60vw);border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;min-height:44px;font-size:16px}
+.sync{font-size:13px;color:var(--mute);width:100%}
+</style>
+<header class="top">
+  <h1>บันทึกเลขไมล์</h1>
+  <label class="veh">รถ <input id="vehicle" placeholder="เช่น ฟอร์จูนเนอร์ กข 1234" maxlength="60"></label>
+  <div class="sync" id="sync">กำลังเตรียมที่เก็บข้อมูล…</div>
+</header>
+
+<style>
+.grid{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,420px) minmax(0,1fr);align-items:start}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.dial{background:var(--dial);color:#f4f4f4;padding:18px 20px 16px;position:relative}
+.dial small{display:block;color:#a9aeb7;font-size:13px}
+.odo{display:flex;gap:4px;margin-top:6px}
+.odo span{font:700 clamp(30px,8vw,40px)/1 "Chakra Petch",monospace;background:linear-gradient(#26292f,#0e1013 50%,#26292f);border-radius:6px;padding:8px 0;width:1.1ch;min-width:34px;text-align:center;box-shadow:inset 0 1px 0 #3a3e46,inset 0 -1px 0 #000}
+.odo span.t{color:var(--red);background:linear-gradient(#2d2120,#120c0b 50%,#2d2120)}
+.dial .unit{position:absolute;right:20px;bottom:18px;color:#a9aeb7;font-size:14px}
+form{padding:18px 20px 20px;display:grid;gap:14px}
+.f{display:grid;gap:4px}
+.f>span{font-size:14px;color:var(--mute);font-weight:500}
+.f input,.f textarea{border:1px solid var(--line);background:transparent;border-radius:10px;padding:10px 12px;min-height:44px;font-size:16px;width:100%}
+.f textarea{min-height:64px;resize:vertical}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:420px){.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.row .f:last-child{grid-column:1/-1}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn.blue{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#0b1520)}
+.btn:disabled{opacity:.5;cursor:default}
+.shot{border:2px dashed var(--line);border-radius:14px;display:grid;place-items:center;min-height:150px;position:relative;overflow:hidden;cursor:pointer;background:var(--soft);text-align:center;padding:12px}
+.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shot svg{width:42px;height:42px;color:var(--blue)}
+.shot input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.loc{background:var(--soft);border-radius:14px;padding:12px;display:grid;gap:8px}
+.loc b{font-size:14px}
+.auto{background:var(--soft);border-radius:14px;padding:12px 14px;display:grid;gap:8px}
+.ai{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px}
+.ai span{font-size:14px;color:var(--mute)}
+.ai b{font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#clock{font-size:20px}
+.auto summary{cursor:pointer;color:var(--blue);font-size:14px;min-height:32px;display:flex;align-items:center}
+.msg{font-size:14px;color:var(--mute)}
+.msg.err{color:var(--red)}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px}
+.chk input{width:22px;height:22px;accent-color:var(--red)}
+.calc{font-size:14px;color:var(--mute)}
+.trip{border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px}
+.trip b{font-size:14px}
+.tr2{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:8px;align-items:end}
+.swap{padding:0;width:44px;font-size:18px}
+@media(max-width:420px){.tr2{grid-template-columns:minmax(0,1fr) 44px}.tr2 .f:last-child{grid-column:1}}
+.route{font-weight:600;color:var(--ink)}
+</style>
+<div class="grid">
+<section class="card" aria-label="เพิ่มรายการเลขไมล์">
+  <div class="dial"><small id="formTitle">บันทึกใหม่ · เลขไมล์</small><div class="odo" id="odoShow"></div><span class="unit">กม.</span></div>
+  <form id="form" novalidate>
+    <label class="shot" id="shot">
+      <div id="shotHint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg><div><b>ถ่ายรูปเลขไมล์</b><br><span class="msg">แตะเพื่อเปิดกล้องหรือเลือกรูป</span></div></div>
+      <input type="file" id="photo" accept="image/*" capture="environment" aria-label="ถ่ายรูปเลขไมล์">
+    </label>
+    <div class="tools"><button type="button" class="btn blue" id="ocr" hidden>อ่านเลขไมล์จากรูป</button><button type="button" class="btn" id="clearPhoto" hidden>ลบรูป</button></div>
+    <div class="msg" id="photoMsg"></div>
+    <label class="f"><span>เลขไมล์ (กม.)</span><input id="odo" class="num" inputmode="decimal" placeholder="เช่น 45210" required></label>
+    <div class="auto" aria-live="polite">
+      <div class="ai"><span id="clockLbl">วันเวลา (บันทึกอัตโนมัติ)</span><b class="num" id="clock">–</b></div>
+      <div class="ai"><span>ตำแหน่ง (บันทึกอัตโนมัติ)</span><b id="locShow">กำลังหาตำแหน่ง…</b></div>
+      <div class="msg" id="locMsg"></div>
+      <details id="locManual"><summary>ตำแหน่งไม่ถูกต้อง หรือหาไม่ได้</summary>
+        <div class="tools" style="margin-top:8px"><button type="button" class="btn" id="gps">หาตำแหน่งอีกครั้ง</button></div>
+        <label class="f" style="margin-top:8px"><span>วางพิกัด / ลิงก์ Google Maps</span><input id="coords" placeholder="13.7563, 100.5018"></label>
+      </details>
+    </div>
+    <div class="trip">
+      <b>การเดินทาง</b>
+      <div class="tr2">
+        <label class="f"><span>ต้นทาง</span><input id="from" placeholder="เช่น สำนักงาน ขอนแก่น" maxlength="120" list="places"></label>
+        <button type="button" class="btn swap" id="swap" aria-label="สลับต้นทางกับปลายทาง" title="สลับ">⇅</button>
+        <label class="f"><span>ปลายทาง</span><input id="to" placeholder="เช่น หน้างาน กาฬสินธุ์" maxlength="120" list="places"></label>
+      </div>
+      <datalist id="places"></datalist>
+      <div class="msg" id="tripMsg"></div>
+    </div>
+    <label class="f"><span>ชื่อสถานที่ (ไม่บังคับ)</span><input id="place" placeholder="เช่น หน้างาน ถนนมิตรภาพ ขอนแก่น" maxlength="120"></label>
+    <label class="f"><span>หมายเหตุ</span><textarea id="note" maxlength="300" placeholder="วัตถุประสงค์การเดินทาง ฯลฯ"></textarea></label>
+    <div class="tools"><button class="btn pri" id="save" type="submit">บันทึก</button><button type="button" class="btn" id="cancel" hidden>ยกเลิกการแก้ไข</button></div>
+    <div class="msg" id="saveMsg" role="status"></div>
+  </form>
+</section>
+
+<div>
+<style>
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:20px}
+@media(max-width:640px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.st{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.st small{color:var(--mute);font-size:13px;display:block}
+.st b{font:600 clamp(22px,3.4vw,30px)/1.15 "Chakra Petch",sans-serif;white-space:nowrap}
+.st b i{font-style:normal;font-size:14px;color:var(--mute);margin-left:4px}
+.st:first-child b{color:var(--red)}
+.hhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px}
+h2{font-size:22px;margin:0}
+.list{display:grid;gap:10px}
+.it{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+.it .ph{width:84px;height:84px;border-radius:10px;background:var(--soft);object-fit:cover;display:grid;place-items:center;color:var(--mute);font-size:12px;cursor:zoom-in}
+.it h3{margin:0;font:600 20px/1.2 "Chakra Petch",sans-serif}
+.it h3 em{font-style:normal;font-size:14px;color:var(--blue);margin-left:8px}
+.meta{font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:2px 14px}
+.meta b{color:var(--ink);font-weight:600;white-space:nowrap}
+.it a{color:var(--blue)}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.acts .btn{min-height:36px;padding:4px 12px;font-size:14px}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:28px;text-align:center;color:var(--mute)}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;place-items:center;z-index:9;padding:16px}
+.zoom.on{display:grid}.zoom img{max-width:100%;max-height:100%;border-radius:10px}
+</style>
+<div class="stats" id="stats"></div>
+<div class="hhead"><h2>ประวัติการบันทึก</h2><div class="tools"><button class="btn" id="csv" type="button">ดาวน์โหลด CSV</button></div></div>
+<div class="msg" id="csvMsg"></div>
+<div class="list" id="list"><div class="empty">กำลังโหลด…</div></div>
+</div>
+</div>
+</div>
+<div class="zoom" id="zoom" role="dialog" aria-label="รูปเลขไมล์"><img id="zoomImg" alt="รูปเลขไมล์"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v??'').replace(/,/g,''));return isFinite(n)?n:null};
+const fmt=(n,d=0)=>n==null||!isFinite(n)?'–':n.toLocaleString('th-TH',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pad=n=>String(n).padStart(2,'0');
+const localNow=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`};
+const LS='fuel-log-v1',LSV='fuel-log-vehicle';
+let recs=[],store=null,assets=null,sample=null,editId=null,photo=null,loc=null,delAsk=null;
+
+/* ---------- storage (IndexedDB in this browser) ---------- */
+const idb=new Promise((ok,no)=>{try{const q=indexedDB.open('mileage-log',1);q.onupgradeneeded=()=>q.result.createObjectStore('recs',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}catch(e){no(e)}});
+const tx=(mode,fn)=>idb.then(d=>new Promise((ok,no)=>{const t=d.transaction('recs',mode),st=t.objectStore('recs'),r=fn(st);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error||new Error('บันทึกไม่สำเร็จ'))}));
+const local={name:'ข้อมูลเก็บในเบราว์เซอร์ของเครื่องนี้ · กด "ดาวน์โหลด CSV" เพื่อสำรอง',
+  async list(){return (await tx('readonly',st=>st.getAll()))||[]},async put(r){await tx('readwrite',st=>st.put(r))},async del(id){await tx('readwrite',st=>st.delete(id))}};
+async function init(){
+  try{$('#vehicle').value=localStorage.getItem(LSV)||''}catch{}
+  store=local;try{recs=await local.list()}catch{recs=[];$('#sync').textContent='เบราว์เซอร์นี้เก็บข้อมูลไม่ได้ (โหมดไม่ระบุตัวตน?)';render();return}
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
+  $('#sync').textContent=store.name;render();
+}
+
+/* ---------- photo ---------- */
+function loadImg(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>ok({i,u});i.onerror=()=>no(new Error('เปิดรูปไม่ได้'));i.src=u})}
+function shrink(img,max,q){const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return{blob:new Promise(r=>c.toBlob(r,'image/jpeg',q)),data:c.toDataURL('image/jpeg',q)}}
+function exifGps(buf){try{const v=new DataView(buf);if(v.getUint16(0)!==0xFFD8)return null;let o=2;
+  while(o<v.byteLength-4){const m=v.getUint16(o),len=v.getUint16(o+2);
+    if(m===0xFFE1&&v.getUint32(o+4)===0x45786966){const t=o+10,le=v.getUint16(t)===0x4949;
+      const u16=p=>v.getUint16(p,le),u32=p=>v.getUint32(p,le);
+      const ifd=p=>{const n=u16(p),e={};for(let k=0;k<n;k++){const q=p+2+k*12;e[u16(q)]={type:u16(q+2),cnt:u32(q+4),val:q+8}}return e};
+      const d0=ifd(t+u32(t+4));if(!d0[0x8825])return null;const g=ifd(t+u32(d0[0x8825].val));
+      const rat=e=>{const p=t+u32(e.val),r=i=>u32(p+i*8)/(u32(p+i*8+4)||1);return r(0)+r(1)/60+r(2)/3600};
+      if(!g[2]||!g[4])return null;let lat=rat(g[2]),lng=rat(g[4]);
+      if(g[1]&&String.fromCharCode(v.getUint8(g[1].val))==='S')lat=-lat;
+      if(g[3]&&String.fromCharCode(v.getUint8(g[3].val))==='W')lng=-lng;
+      return lat||lng?{lat,lng,src:'จากรูป'}:null}
+    if((m&0xFF00)!==0xFF00)break;o+=2+len}}catch{}return null}
+
+$('#photo').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;$('#photoMsg').textContent='กำลังเตรียมรูป…';$('#photoMsg').className='msg';
+  try{const {i,u}=await loadImg(f);const big=shrink(i,1400,.82),sm=shrink(i,1000,.75);
+    photo={blob:await big.blob,data:sm.data,preview:u,asset:null};
+    showPhoto(u);$('#photoMsg').textContent='';
+    if(!loc){const g=exifGps(await f.arrayBuffer());if(g){setLoc(g)}}
+  }catch(err){$('#photoMsg').textContent=err.message;$('#photoMsg').className='msg err'}
+  e.target.value='';
+});
+function showPhoto(src){const s=$('#shot');s.querySelector('img')?.remove();if(src){const im=new Image();im.src=src;im.alt='รูปเลขไมล์';s.prepend(im);$('#shotHint').hidden=true}else $('#shotHint').hidden=false;$('#clearPhoto').hidden=!src;refreshOcr()}
+function refreshOcr(){$('#ocr').hidden=!(sample&&photo&&photo.blob)}
+$('#clearPhoto').onclick=()=>{photo=null;showPhoto(null)};
+$('#ocr').onclick=async()=>{
+  const b=$('#ocr');b.disabled=true;$('#photoMsg').className='msg';$('#photoMsg').textContent='กำลังอ่านเลขไมล์…';
+  try{const r=await sample('This photo shows a vehicle odometer / dashboard. Read the total odometer reading (ODO, not TRIP) in kilometres. Reply with digits only, no spaces or units. If unreadable reply NONE.',{images:[photo.blob],modelTier:'quick'});
+    const d=(r.text||'').replace(/[^\d.]/g,'');
+    if(d){$('#odo').value=d;updOdo();$('#photoMsg').textContent='อ่านได้ '+d+' กม. ตรวจสอบตัวเลขก่อนบันทึก'}else $('#photoMsg').textContent='อ่านเลขไมล์จากรูปนี้ไม่ได้ ลองพิมพ์เอง';
+  }catch(err){$('#photoMsg').textContent=err.code==='rate_limited'?'ใช้งานถี่เกินไป ลองใหม่อีกสักครู่':'อ่านอัตโนมัติไม่ได้ ลองพิมพ์เอง';if(err.code==='not_granted'){sample=null;refreshOcr()}}
+  b.disabled=false};
+
+/* ---------- location ---------- */
+let gpsBlocked=false,gpsBusy=null;
+function setLoc(g){loc=g;$('#coords').value=g?`${g.lat.toFixed(6)}, ${g.lng.toFixed(6)}`:'';
+  $('#locShow').textContent=g?`${g.lat.toFixed(5)}, ${g.lng.toFixed(5)}`:(gpsBlocked?'หาไม่ได้':'กำลังหาตำแหน่ง…');
+  const m=$('#locMsg');m.className='msg';m.textContent=g?`ที่มา: ${g.src}`+(g.acc?` · แม่นยำ ±${Math.round(g.acc)} ม.`:''):''}
+function getGps(timeout=12000){
+  if(gpsBusy)return gpsBusy;
+  gpsBusy=new Promise(ok=>{
+    if(!navigator.geolocation){gpsBlocked=true;return ok(null)}
+    try{navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,src:'GPS'}),
+      e=>{if(e.code===1)gpsBlocked=true;ok(null)},{enableHighAccuracy:true,timeout,maximumAge:30000})}catch{gpsBlocked=true;ok(null)}
+  }).finally(()=>{gpsBusy=null});return gpsBusy}
+async function autoLoc(){
+  if(editId)return;const g=await getGps();if(editId)return;
+  if(g&&(!loc||loc.src==='GPS'))setLoc(g);
+  else if(!g&&!loc){$('#locShow').textContent='หาไม่ได้';const m=$('#locMsg');m.className='msg err';
+    m.textContent=gpsBlocked?'หน้านี้ขอตำแหน่งจากเครื่องไม่ได้ — จะใช้พิกัดจากรูปเลขไมล์แทน (เปิดบันทึกตำแหน่งในแอปกล้องไว้) หรือใส่เองด้านล่าง':'หาสัญญาณ GPS ไม่เจอ ลองอีกครั้ง';$('#locManual').open=true}}
+const DTF=new Intl.DateTimeFormat('th-TH',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+const DTS=new Intl.DateTimeFormat('th-TH',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const tick=()=>{if(!editId)$('#clock').textContent=DTF.format(new Date())+' น.'};setInterval(tick,1000);
+function parseCoords(s){const m=String(s).match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);if(!m)return null;const lat=+m[1],lng=+m[2];return Math.abs(lat)<=90&&Math.abs(lng)<=180?{lat,lng,src:'กรอกเอง'}:null}
+$('#coords').addEventListener('change',e=>{const v=e.target.value.trim();if(!v){loc=null;$('#locMsg').textContent='';return}const g=parseCoords(v);if(g)setLoc(g);else{loc=null;$('#locMsg').className='msg err';$('#locMsg').textContent='อ่านพิกัดไม่ได้ ใส่รูปแบบ 13.75, 100.50 หรือลิงก์ที่มีพิกัด'}});
+$('#gps').onclick=async()=>{gpsBlocked=false;$('#locShow').textContent='กำลังหาตำแหน่ง…';$('#locMsg').textContent='';
+  const g=await getGps();if(g)setLoc(g);else{$('#locShow').textContent=loc?$('#locShow').textContent:'หาไม่ได้';$('#locMsg').className='msg err';$('#locMsg').textContent='ยังหาตำแหน่งไม่ได้ ใส่พิกัดเองด้านล่างได้'}};
+
+/* ---------- form ---------- */
+function updOdo(){const v=String(Math.floor(num($('#odo').value)??0)).padStart(6,'0').slice(-7);const t=(String($('#odo').value).split('.')[1]||'0')[0];
+  $('#odoShow').innerHTML=[...v].map(c=>`<span>${c}</span>`).join('')+`<span class="t">${esc(t)}</span>`}
+$('#odo').addEventListener('input',updOdo);
+$('#vehicle').addEventListener('change',e=>{try{localStorage.setItem(LSV,e.target.value)}catch{}});
+
+function resetForm(){editId=null;photo=null;loc=null;$('#form').reset();showPhoto(null);setLoc(null);$('#locManual').open=false;
+  $('#clockLbl').textContent='วันเวลา (บันทึกอัตโนมัติ)';tick();autoLoc();
+  const lastTo=[...recs].sort((x,y)=>y.odo-x.odo).find(r=>r.to)?.to||'';$('#from').value=lastTo;$('#tripMsg').textContent=lastTo?'ต้นทางตั้งจากปลายทางครั้งล่าสุด แก้ได้':'';
+  $('#formTitle').textContent='บันทึกใหม่ · เลขไมล์';$('#cancel').hidden=true;$('#save').textContent='บันทึก';updOdo()}
+$('#cancel').onclick=resetForm;
+$('#swap').onclick=()=>{const f=$('#from').value;$('#from').value=$('#to').value;$('#to').value=f};
+function fillPlaces(){const s=new Set();recs.forEach(r=>{if(r.from)s.add(r.from);if(r.to)s.add(r.to)});const dl=$('#places');dl.textContent='';[...s].slice(0,50).forEach(v=>{const o=document.createElement('option');o.value=v;dl.append(o)})}
+
+$('#form').addEventListener('submit',async e=>{
+  e.preventDefault();const m=$('#saveMsg');m.className='msg';
+  const odo=num($('#odo').value);if(odo==null||odo<0){m.className='msg err';m.textContent='กรุณาใส่เลขไมล์';$('#odo').focus();return}
+  if($('#coords').value.trim()&&!loc){const g=parseCoords($('#coords').value);if(g)loc=g}
+  const old=recs.find(r=>r.id===editId)||{};
+  const when=old.when||localNow();
+  const b0=$('#save');
+  if(!editId&&!gpsBlocked&&(!loc||loc.src==='GPS')){b0.disabled=true;m.textContent='กำลังบันทึกตำแหน่ง…';const g=await getGps(6000);if(g)setLoc(g);b0.disabled=false}
+  const r={id:editId||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),odo,from:$('#from').value.trim(),to:$('#to').value.trim(),when,place:$('#place').value.trim(),note:$('#note').value.trim(),
+    lat:loc?.lat??null,lng:loc?.lng??null,locSrc:loc?.src||'',photo:old.photo||'',created:old.created||Date.now()};
+  const b=$('#save');b.disabled=true;m.textContent='กำลังบันทึก…';
+  try{
+    if(photo&&photo.blob){r.photo=photo.data}
+    else if(photo===null&&editId&&!$('#shot img'))r.photo='';
+    await store.put(r);const i=recs.findIndex(x=>x.id===r.id);i<0?recs.push(r):recs[i]=r;
+    resetForm();render();m.textContent='บันทึกแล้ว ✓';setTimeout(()=>{if(m.textContent==='บันทึกแล้ว ✓')m.textContent=''},2500);
+  }catch(err){m.className='msg err';m.textContent=err.code==='quota_exceeded'?'ที่เก็บข้อมูลเต็ม':('บันทึกไม่สำเร็จ: '+(err.message||'ลองใหม่'))}
+  b.disabled=false});
+
+/* ---------- calc + render ---------- */
+function compute(){
+  const a=[...recs].sort((x,y)=>x.odo-y.odo||String(x.when).localeCompare(y.when));
+  let prev=null;for(const r of a){r._dist=prev?r.odo-prev.odo:null;prev=r}
+  const d=new Date(),ym=`${d.getFullYear()}-${pad(d.getMonth()+1)}`;
+  const month=a.filter(r=>String(r.when).startsWith(ym)).reduce((s,r)=>s+(r._dist||0),0);
+  return{a,span:a.length>1?a.at(-1).odo-a[0].odo:0,month,last:a.at(-1)}}
+
+function render(){
+  const c=compute();fillPlaces();
+  if(!editId&&!$('#from').value){const lt=[...recs].sort((x,y)=>y.odo-x.odo).find(r=>r.to)?.to;if(lt){$('#from').value=lt;$('#tripMsg').textContent='ต้นทางตั้งจากปลายทางครั้งล่าสุด แก้ได้'}}
+  $('#stats').innerHTML=[
+    ['เลขไมล์ล่าสุด',fmt(c.last?.odo),'กม.'],['ระยะเดือนนี้',fmt(c.month),'กม.'],['ระยะรวมที่บันทึก',fmt(c.span),'กม.'],['จำนวนรายการ',fmt(c.a.length),'ครั้ง']
+  ].map(([k,v,u])=>`<div class="st"><small>${k}</small><b>${v}<i>${u}</i></b></div>`).join('');
+  if(!editId&&!$('#odo').value)updOdo();
+  if(!c.a.length){$('#list').innerHTML='<div class="empty">ยังไม่มีรายการ — ถ่ายรูปเลขไมล์แล้วกดบันทึกครั้งแรกได้เลย<br><small>ระยะทางจะคำนวณจากเลขไมล์ของรายการก่อนหน้า</small></div>';return}
+  $('#list').innerHTML=c.a.slice().reverse().map(r=>{
+    const d=new Date(r.when),ds=isNaN(d)?esc(r.when):DTS.format(d)+' น.';
+    const map=r.lat!=null?`<a href="https://www.google.com/maps?q=${+r.lat},${+r.lng}" target="_blank" rel="noopener">แผนที่</a>`:'';
+    const img=r.photo&&(r.photo.startsWith('/_blob/')||r.photo.startsWith('data:image/'))?`<img class="ph" src="${esc(r.photo)}" alt="เลขไมล์ ${esc(r.odo)}" data-z>`:'<div class="ph">ไม่มีรูป</div>';
+    const ask=delAsk===r.id;
+    const route=r.from||r.to?`<div class="meta"><span class="route">${esc(r.from||'–')} → ${esc(r.to||'–')}</span>${r.from&&r.to?`<a href="https://www.google.com/maps/dir/?api=1&amp;origin=${encodeURIComponent(r.from)}&amp;destination=${encodeURIComponent(r.to)}" target="_blank" rel="noopener">เส้นทาง</a>`:''}</div>`:'';
+    return `<article class="it">${img}<div><h3>${fmt(r.odo)} กม.${r._dist!=null?`<em>+${fmt(r._dist)} กม.</em>`:''}</h3>
+      <div class="meta"><span>${ds}</span></div>${route}
+      <div class="meta">${r.place?`<span>${esc(r.place)}</span>`:''}${map}${r.note?`<span>${esc(r.note)}</span>`:''}</div>
+      <div class="acts">${ask?`<span class="msg">ลบรายการนี้?</span><button class="btn pri" data-yes="${esc(r.id)}">ลบ</button><button class="btn" data-no>ไม่ลบ</button>`:`<button class="btn" data-ed="${esc(r.id)}">แก้ไข</button><button class="btn" data-del="${esc(r.id)}">ลบ</button>`}</div></div></article>`}).join('');
+}
+
+$('#list').addEventListener('click',async e=>{
+  const t=e.target.closest('button,[data-z]');if(!t)return;
+  if(t.dataset.z!==undefined){$('#zoomImg').src=t.src;$('#zoom').classList.add('on');return}
+  if(t.dataset.del){delAsk=t.dataset.del;render();return}
+  if(t.dataset.no!==undefined){delAsk=null;render();return}
+  if(t.dataset.yes){const id=t.dataset.yes;try{await store.del(id);recs=recs.filter(r=>r.id!==id)}catch{$('#csvMsg').textContent='ลบไม่สำเร็จ'}delAsk=null;if(editId===id)resetForm();render();return}
+  if(t.dataset.ed){const r=recs.find(x=>x.id===t.dataset.ed);if(!r)return;editId=r.id;
+    $('#odo').value=r.odo;
+    {const d=new Date(r.when);$('#clockLbl').textContent='วันเวลาที่บันทึกไว้';$('#clock').textContent=isNaN(d)?String(r.when||'–'):DTF.format(d)+' น.'}
+    $('#from').value=r.from||'';$('#to').value=r.to||'';$('#tripMsg').textContent='';$('#place').value=r.place||'';$('#note').value=r.note||'';
+    setLoc(r.lat!=null?{lat:r.lat,lng:r.lng,src:r.locSrc||'บันทึกไว้'}:null);photo=undefined;showPhoto(r.photo||null);
+    $('#formTitle').textContent='แก้ไขรายการ · เลขไมล์';$('#save').textContent='บันทึกการแก้ไข';$('#cancel').hidden=false;updOdo();
+    $('#form').scrollIntoView({behavior:'smooth',block:'start'})}
+});
+$('#clearPhoto').addEventListener('click',()=>{if(editId)photo=null});
+$('#zoom').onclick=()=>$('#zoom').classList.remove('on');
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#zoom').classList.remove('on')});
+
+$('#csv').onclick=async()=>{
+  const c=compute(),q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const rows=[['วันเวลา','เลขไมล์','ระยะ(กม.)','ต้นทาง','ปลายทาง','สถานที่','ละติจูด','ลองจิจูด','หมายเหตุ'].map(q).join(',')]
+    .concat(c.a.map(r=>[String(r.when||'').replace('T',' '),r.odo,r._dist??'',r.from,r.to,r.place,r.lat??'',r.lng??'',r.note].map(q).join(',')));
+  const blob=new Blob(['\ufeff'+rows.join('\n')],{type:'text/csv;charset=utf-8'}),u=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=u;a.download='mileage-'+localNow().slice(0,10)+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
+  $('#csvMsg').textContent=`ดาวน์โหลด ${c.a.length} รายการแล้ว เปิดใน Excel หรือ Google Sheets ได้เลย`};
+
+resetForm();init();
+}
+</script>
+</body></html>
